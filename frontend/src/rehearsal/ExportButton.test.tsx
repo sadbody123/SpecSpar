@@ -5,8 +5,10 @@ import { ExportButton, exportFilename } from "./ExportButton";
 import { translator } from "./i18n";
 
 const t = translator("en");
+const markdown =
+  "# Server-produced review\n\nAuthor decision: needs evidence. 待补证据。";
 const markdownResponse = () =>
-  new Response("# Server-produced review\n\nAuthor decision: needs evidence.", {
+  new Response(markdown, {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
       "Content-Disposition": 'attachment; filename="review-preparation.md"',
@@ -73,10 +75,10 @@ test("a failed export stays on the page without downloading and can be retried e
 });
 
 test("successful export downloads the server Markdown once without automatic retries", async () => {
-  const downloads = downloadSpies(),
-    fetcher = vi.fn(async (_url: string, _init?: RequestInit) =>
-      markdownResponse(),
-    );
+  const downloads = downloadSpies();
+  const response = markdownResponse();
+  const readBlob = vi.spyOn(response, "blob");
+  const fetcher = vi.fn(async (_url: string, _init?: RequestInit) => response);
   vi.stubGlobal("fetch", fetcher);
   render(<ExportButton id="session / 2" t={t} />);
   await userEvent
@@ -88,7 +90,14 @@ test("successful export downloads the server Markdown once without automatic ret
   expect(fetcher.mock.calls[0]?.[0]).toBe(
     "/api/sessions/session%20%2F%202/export",
   );
-  expect(downloads.create.mock.calls[0]?.[0]).toBeInstanceOf(Blob);
+  // Node fetch and jsdom can have distinct Blob constructors. The download
+  // must receive the exact object returned by fetch, with its UTF-8 bytes.
+  expect(readBlob).toHaveBeenCalledTimes(1);
+  const served = await readBlob.mock.results[0].value;
+  expect(downloads.create).toHaveBeenCalledTimes(1);
+  expect(downloads.create.mock.calls[0][0]).toBe(served);
+  expect(served.type).toMatch(/^text\/markdown\b/);
+  expect(served.size).toBe(new TextEncoder().encode(markdown).byteLength);
   expect(downloads.clicks).toHaveLength(1);
   expect(document.querySelector("a[download]")).toBeNull();
 });
