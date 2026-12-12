@@ -1,0 +1,69 @@
+name: CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  go-backend:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: backend-go/go.sum
+      - name: Go tests and vet
+        working-directory: backend-go
+        run: |
+          go vet ./...
+          go test ./...
+          go run ./cmd/eval -mode validate
+      - name: Race detector
+        if: runner.os == 'Linux'
+        working-directory: backend-go
+        run: go test -race ./internal/rehearsal ./internal/rehearsalhttp ./internal/infrastructure/sqlite ./internal/infrastructure/privatefiles
+  browser-and-container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: backend-go/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - name: Generated contract drift
+        run: |
+          make generate
+          git diff --exit-code -- backend-go/internal/contract/api.gen.go frontend/src/api/schema.d.ts
+      - run: npm run quality:guard
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
+      - name: Evaluation collector protocol smoke
+        run: node scripts/eval-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: frontend/test-results
+      - name: Docker build and recovery acceptance
+        run: node scripts/docker-acceptance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docker-acceptance
+          path: .cache/docker-acceptance/latest.json

@@ -1,0 +1,15 @@
+SpecSpar
+Copyright (C) 2026 sadbody123
+
+Derived from Discussion Studio by sadbody123.
+Source: https://github.com/sadbody123/SpecSpar
+
+This project is licensed under the GNU Affero General Public License,
+version 3 only (AGPL-3.0-only). The complete license text is in LICENSE.
+
+Third-party components remain under their respective licenses. See
+THIRD_PARTY_NOTICES.md and the dependency lock files for attribution and
+version information.
+
+The authored RFC examples and evaluation cases retain their separate
+CC BY 4.0 attribution. See evals/LICENSE.md.

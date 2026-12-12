@@ -1,0 +1,36 @@
+name: Bug / 问题反馈
+description: Report an issue with SpecSpar or its public replay / 反馈运行或回放问题
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public issue. Remove secrets, private RFCs and identifiable data. Report vulnerabilities privately following [SECURITY.md](https://github.com/sadbody123/SpecSpar/blob/main/SECURITY.md).
+
+        这里的内容会公开。请移除密钥、私有文档和个人信息，安全漏洞请按安全指南私下报告。
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected behavior / 步骤与预期行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / 实际表现
+      description: Include a minimal fictional RFC if relevant. / 需要示例时请使用简短的虚构 RFC。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, app revision, browser and model / 环境
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Inference evidence / 推理来源
+      options:
+        - Real provider / 真实模型
+        - Protocol fixture / 协议替身
+        - Public replay / 公开回放
+        - Local replay / 本地回放
+        - No model involved / 不涉及模型

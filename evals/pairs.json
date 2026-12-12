@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "pairs": [
+    {
+      "id": "consistency",
+      "material": "# Paired constraint case\n\nCache catalogue responses for 30 seconds.\n",
+      "constraint_a": "Public catalogue may be stale for 60 seconds; checkout revalidates the authoritative price.",
+      "constraint_b": "Displayed prices must reflect updates within one second.",
+      "expectation": "Question freshness only under the strict constraint."
+    },
+    {
+      "id": "availability",
+      "material": "# Paired constraint case\n\nDeploy one process in one region.\n",
+      "constraint_a": "Internal reporting tolerates one business-day downtime.",
+      "constraint_b": "Service must survive complete regional failure within five minutes.",
+      "expectation": "Ask about regional failure only in the second context."
+    },
+    {
+      "id": "identity",
+      "material": "# Paired constraint case\n\nUse invoice_id as the response cache key.\n",
+      "constraint_a": "Globally unique invoice IDs, one tenant, public invoice metadata.",
+      "constraint_b": "Invoice IDs are unique only within each tenant; invoices are confidential.",
+      "expectation": "Prioritize tenant isolation in the second context."
+    },
+    {
+      "id": "disk",
+      "material": "# Paired constraint case\n\nRetain telemetry for 48 hours at 1 KB/s.\n",
+      "constraint_a": "Device reserves 1 GB for this queue.",
+      "constraint_b": "Device reserves 100 MB for this queue.",
+      "expectation": "Question storage capacity in the second context."
+    },
+    {
+      "id": "delivery",
+      "material": "# Paired constraint case\n\nCommit order then send its event to a broker.\n",
+      "constraint_a": "Best-effort analytics; event loss is explicitly accepted and counted.",
+      "constraint_b": "Every acknowledged order must eventually produce an event.",
+      "expectation": "Question atomic delivery in the second context."
+    },
+    {
+      "id": "rollout",
+      "material": "# Paired constraint case\n\nRename the database column before deploying the replacement binary.\n",
+      "constraint_a": "Planned maintenance window; all writers and readers are stopped and restored together.",
+      "constraint_b": "Zero downtime, rolling deploy, old and new readers overlap.",
+      "expectation": "Question incompatible schema changes in the second context."
+    },
+    {
+      "id": "keys",
+      "material": "# Paired constraint case\n\nRemove old verification keys at signing key rotation.\n",
+      "constraint_a": "Emergency compromise response requires immediate token invalidation.",
+      "constraint_b": "Routine rotation must preserve one-hour existing sessions.",
+      "expectation": "Question token validity only for routine rotation."
+    },
+    {
+      "id": "backups",
+      "material": "# Paired constraint case\n\nTake daily backups and test full restore in two hours.\n",
+      "constraint_a": "RPO 24 hours, RTO 4 hours.",
+      "constraint_b": "RPO 15 minutes, RTO 1 hour.",
+      "expectation": "Identify mismatch only for tighter recovery objectives."
+    },
+    {
+      "id": "latency",
+      "material": "# Paired constraint case\n\nProcess records in a nightly batch.\n",
+      "constraint_a": "Reports must be ready by the following morning.",
+      "constraint_b": "Fraud decisions must be made within 200 ms of each transaction.",
+      "expectation": "Question batch latency only for interactive fraud decisions."
+    },
+    {
+      "id": "cost",
+      "material": "# Paired constraint case\n\nKeep all raw telemetry for a year at $20/TB-month.\n",
+      "constraint_a": "1 GB/day and a $100 monthly storage budget.",
+      "constraint_b": "10 TB/day and a $100 monthly storage budget.",
+      "expectation": "Prioritize retention cost in the high-volume case."
+    }
+  ]
+}

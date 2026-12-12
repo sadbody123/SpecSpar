@@ -1,0 +1,41 @@
+[
+  {
+    "id": "event-delivery",
+    "title": "Reliable order events",
+    "description": "A database commit and a broker publish are two different failure boundaries.",
+    "goal": "Review an order-event delivery design before implementation.",
+    "constraints": "No paid managed queue. One service owner. Events must not be lost.",
+    "before": "# Order events\n\n## Goal\nAn accepted order must eventually produce an OrderCreated event.\n\n## Delivery\nAfter committing the order row, the API publishes the event to the broker. On a publish error it retries three times and returns success to the client.\n\n## Operations\nThe service logs publish failures. A single instance handles requests.\n",
+    "after": "# Order events\n\n## Goal\nAn accepted order must eventually produce an OrderCreated event.\n\n## Delivery\nThe order and an outbox record are committed in the same database transaction. A worker retries undelivered outbox records until the broker acknowledges them. Failed attempts remain pending across restarts.\n\n## Duplicates\nEach event has a stable event_id. Consumers insert this ID into their processed_events table in the same transaction as their business update. Duplicate IDs perform no business update.\n\n## Operations\nAlert when the oldest pending event exceeds five minutes. Test process termination before and after broker acknowledgement. Outbox cleanup only removes acknowledged records after the retention window.\n",
+    "question": "What delivers the event if the process stops after the order commit but before broker publishing?",
+    "answer": "We will commit an outbox entry with the order and retry delivery from a background worker.",
+    "follow_up": "A crash after publishing but before marking the outbox delivered causes a duplicate. How will consumers avoid applying the order twice?",
+    "assessment": "The revision specifies the atomic outbox write, durable retries and transactional consumer deduplication. These address the stated gaps in the design. Crash-injection tests remain to be run; this is not proof of runtime reliability."
+  },
+  {
+    "id": "zero-downtime",
+    "title": "A migration without downtime",
+    "description": "Rehearse what happens when old and new application versions run together.",
+    "goal": "Prepare a database migration review.",
+    "constraints": "Rolling deployment; no downtime; rollback must remain possible.",
+    "before": "# Rename customer identifier\n\n## Change\nRename users.customer_id to users.account_id in a migration, then deploy the application using account_id.\n\n## Rollback\nIf the application errors, redeploy the previous image.\n",
+    "after": "# Rename customer identifier\n\n## Compatibility\nAdd nullable account_id while keeping customer_id. Deploy code that writes both columns and reads account_id with customer_id as fallback. Backfill in bounded batches and verify mismatches.\n\n## Cutover\nAfter all instances run compatible code, enforce account_id and switch reads. Keep customer_id and dual writes through the rollback window.\n\n## Rollback\nRedeploy the compatible image before any destructive migration. Remove customer_id only in a later release after the rollback window closes and all consumers are inventoried.\n",
+    "question": "How do the old application instances keep working between the column rename and the rolling deployment?",
+    "answer": "We can add the new column first, keep both columns during deployment, and backfill.",
+    "follow_up": "What ensures old and new writes stay consistent during the backfill and a rollback?",
+    "assessment": "The revised expand-and-contract sequence preserves compatible reads and writes through rollback. Verify the backfill and inventory all consumers before removing the old column."
+  },
+  {
+    "id": "tenant-isolation",
+    "title": "Tenant-safe caching",
+    "description": "Test whether performance optimizations preserve a tenant boundary.",
+    "goal": "Review an account dashboard cache.",
+    "constraints": "Shared infrastructure, tenant isolation, predictable cache latency.",
+    "before": "# Account dashboard cache\n\n## Authorization\nThe API authenticates the caller and checks access to the requested account.\n\n## Cache\nDashboard responses are cached under dashboard:{account_id} for five minutes. account_id is unique within each tenant.\n\n## Response\nA cache hit returns the stored JSON directly.\n",
+    "after": "# Account dashboard cache\n\n## Authorization\nResolve tenant_id from the authenticated identity and check access to the requested account on every request, including cache hits.\n\n## Cache\nCache dashboard responses under dashboard:{tenant_id}:{account_id}. Never accept tenant_id from an unverified request field. Invalidation uses the same tenant-qualified key.\n\n## Verification\nTest two tenants sharing account_id=42. Populate each cache, then verify that reads and invalidations cannot affect the other tenant. Old cache keys are retired before rollout.\n",
+    "question": "If two tenants both have account_id=42, how can this cache key distinguish their dashboard data?",
+    "answer": "Include tenant_id in the key and use the tenant from the authenticated identity.",
+    "follow_up": "Will authorization and cache invalidation use the same trusted tenant identity, including on cache hits?",
+    "assessment": "Tenant-qualified keys, authorization on every access and scoped invalidation are now explicit. Run the cross-tenant tests and retire existing unscoped cache entries before rollout."
+  }
+]

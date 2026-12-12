@@ -1,0 +1,16 @@
+services:
+  studio:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      STUDIO_ACCESS_TOKEN: ${STUDIO_ACCESS_TOKEN:?Set a random token of at least 24 characters}
+      STUDIO_PUBLIC_ORIGIN: ${STUDIO_PUBLIC_ORIGIN:-https://localhost}
+      STUDIO_MODEL_URL: ${STUDIO_MODEL_URL:-}
+      STUDIO_MODEL: ${STUDIO_MODEL:-}
+      STUDIO_MODEL_KEY: ${STUDIO_MODEL_KEY:-}
+    volumes:
+      - studio-data:/data
+    restart: unless-stopped
+volumes:
+  studio-data:

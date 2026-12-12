@@ -1,0 +1,28 @@
+name: RFC case / RFC 案例
+description: Contribute a defect, tradeoff, false alarm or ineffective revision / 贡献缺陷、取舍或误报案例
+body:
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and permission / 来源与许可
+      description: Use original or authorized material. Specify the license and remove sensitive data. / 仅提交原创或获授权的材料，请注明许可并删除敏感信息。
+    validations:
+      required: true
+  - type: textarea
+    id: case
+    attributes:
+      label: RFC, goal and constraints / RFC、目标和约束
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Consequential issue or reasonable tradeoff / 真实问题或合理取舍
+      description: Explain why a question is useful or why it would be a false alarm.
+    validations:
+      required: true
+  - type: textarea
+    id: revision
+    attributes:
+      label: Revision and expected recheck / 修订与预期复核
+      description: Cosmetic edits that should remain open are particularly useful.

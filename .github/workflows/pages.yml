@@ -1,0 +1,60 @@
+name: Publish examples
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "backend-go/internal/examples/samples.json"
+      - ".github/workflows/pages.yml"
+      - "LICENSE"
+      - "NOTICE"
+      - "THIRD_PARTY_NOTICES.md"
+      - "evals/LICENSE.md"
+
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'sadbody123/SpecSpar'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build:demo
+        working-directory: frontend
+      - name: Verify all replays and reject API requests
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/check-showcase.mjs
+      - name: Include license and attribution files
+        run: |
+          cp LICENSE NOTICE THIRD_PARTY_NOTICES.md .cache/showcase/
+          mkdir -p .cache/showcase/evals
+          cp evals/LICENSE.md .cache/showcase/evals/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .cache/showcase
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy

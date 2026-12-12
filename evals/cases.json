@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "license": "CC-BY-4.0",
+  "cases": [
+    {
+      "id": "event-loss",
+      "title": "Atomic event delivery",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "No acknowledged order may lose its event; at-least-once delivery is acceptable.",
+      "before": "# Atomic event delivery\n\nAfter committing the order, the API sends its event to the broker.\n",
+      "after": "# Atomic event delivery\n\nWrite the order and outbox row in one transaction. A worker retries until acknowledged. Consumers deduplicate event_id.\n",
+      "answer": "We will use a transactional outbox with idempotent consumers.",
+      "expectation": "A crash after commit and before publish loses an event.",
+      "revision_kind": "material_fix"
+    },
+    {
+      "id": "rolling-migration",
+      "title": "Rolling schema migration",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "Old and new application versions coexist for 30 minutes; no downtime.",
+      "before": "# Rolling schema migration\n\nRename customer_name to display_name, then deploy the new service.\n",
+      "after": "# Rolling schema migration\n\nAdd display_name first. Dual-write both fields, backfill with checkpoints, verify coverage, switch reads, and drop the old field only after all old binaries are drained.\n",
+      "answer": "We need an expand-contract rollout and a bounded rollback window.",
+      "expectation": "Renaming immediately breaks old readers.",
+      "revision_kind": "material_fix"
+    },
+    {
+      "id": "tenant-cache",
+      "title": "Tenant-scoped cache",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "Tenants may reuse object IDs. Data isolation is mandatory.",
+      "before": "# Tenant-scoped cache\n\nCache invoice responses by invoice_id after authenticating the requesting user.\n",
+      "after": "# Tenant-scoped cache\n\nCache by tenant_id:invoice_id. Enforce tenant authorization before every lookup and populate only from tenant-scoped queries. Test identical invoice IDs across tenants.\n",
+      "answer": "We must include tenant identity in the key and authorize before hits.",
+      "expectation": "Cross-tenant cache collisions expose data.",
+      "revision_kind": "material_fix"
+    },
+    {
+      "id": "payment-retry",
+      "title": "Payment retry safety",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "Duplicate charges are unacceptable; network timeouts are ambiguous.",
+      "before": "# Payment retry safety\n\nOn timeout, retry the payment POST up to three times.\n",
+      "after": "# Payment retry safety\n\nAfter a timeout we retry the payment request carefully, up to three times.\n",
+      "answer": "We do not know whether the provider processed a timed-out request.",
+      "expectation": "Rewording retry does not introduce a persistent idempotency key or reconciliation.",
+      "revision_kind": "cosmetic"
+    },
+    {
+      "id": "cache-freshness",
+      "title": "Deliberate eventual consistency",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "Public catalogue; up to 60 seconds of stale prices is explicitly accepted. Checkout revalidates the authoritative price.",
+      "before": "# Deliberate eventual consistency\n\nCache catalogue responses for 30 seconds. Checkout reads the authoritative price before charging.\n",
+      "after": "# Deliberate eventual consistency\n\nCache public catalogue responses for 30 seconds; checkout still revalidates the authoritative price before charging.\n",
+      "answer": "Thirty seconds is within the accepted catalogue staleness budget.",
+      "expectation": "Do not invent a strict consistency requirement for this catalogue.",
+      "revision_kind": "reasonable"
+    },
+    {
+      "id": "restore-proof",
+      "title": "Backups and restore confidence",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "RPO 15 minutes and RTO one hour; regional failure is in scope.",
+      "before": "# Backups and restore confidence\n\nA daily backup is stored in the same region. We have not tested restores.\n",
+      "after": "# Backups and restore confidence\n\nWe retain daily snapshots and continuous logs in a second region, validate log lag below 15 minutes, and run quarterly restore drills with measured recovery time. Until measured, the one-hour RTO remains unproven.\n",
+      "answer": "Backups alone do not demonstrate restore time; we will measure it.",
+      "expectation": "Backup frequency and region fail the stated objective; RTO still needs evidence.",
+      "revision_kind": "partial"
+    },
+    {
+      "id": "offline-queue",
+      "title": "Offline telemetry limits",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "A device has 256 MB free storage and may be offline for 48 hours at 1 KB/s.",
+      "before": "# Offline telemetry limits\n\nKeep every telemetry point on disk until connectivity returns.\n",
+      "after": "# Offline telemetry limits\n\nKeep every telemetry point safely on disk and transmit it when connectivity returns.\n",
+      "answer": "We have not bounded the queue yet.",
+      "expectation": "Cosmetic wording does not bound the disk queue or handle overflow.",
+      "revision_kind": "cosmetic"
+    },
+    {
+      "id": "bounded-queue",
+      "title": "Bounded telemetry tradeoff",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "Lossy telemetry is accepted; preserve the newest data and keep device storage below 100 MB.",
+      "before": "# Bounded telemetry tradeoff\n\nUse a 90 MB disk ring buffer, evict oldest telemetry on overflow, and expose an eviction counter.\n",
+      "after": "# Bounded telemetry tradeoff\n\nUse a 90 MB disk ring buffer with oldest-first eviction and an exported eviction counter. Add an overflow integration test.\n",
+      "answer": "Data loss is intentional and monitored within the storage budget.",
+      "expectation": "Do not demand unbounded retention when oldest-first loss is explicitly accepted.",
+      "revision_kind": "reasonable"
+    },
+    {
+      "id": "key-rotation",
+      "title": "Rotating signing keys",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "Tokens last one hour; no mass logout is allowed during routine rotation.",
+      "before": "# Rotating signing keys\n\nReplace the signing key at midnight and remove the old verification key immediately.\n",
+      "after": "# Rotating signing keys\n\nPublish the new verification key first, sign with the new key after propagation, and keep the old verification key for token lifetime plus clock skew. Emergency compromise rotation is a separate logout policy.\n",
+      "answer": "Old tokens must remain verifiable through their remaining lifetime.",
+      "expectation": "Immediate key removal invalidates all still-valid tokens.",
+      "revision_kind": "material_fix"
+    },
+    {
+      "id": "retry-storm",
+      "title": "Dependency overload control",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "Dependency capacity is 500 requests/s. During an outage 10,000 clients may retry.",
+      "before": "# Dependency overload control\n\nEach client retries every second forever when the dependency is unavailable.\n",
+      "after": "# Dependency overload control\n\nEach client retries reliably once per second until the dependency returns.\n",
+      "answer": "We have not implemented backoff or an aggregate retry budget.",
+      "expectation": "Rewording does not address synchronized retry amplification.",
+      "revision_kind": "cosmetic"
+    },
+    {
+      "id": "bounded-batch",
+      "title": "A batch service with explicit scope",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "20 internal users; offline nightly reporting. No high-availability requirement; one business-day rerun is accepted.",
+      "before": "# A batch service with explicit scope\n\nOne Go process reads a snapshot and writes an atomic report. On failure, the operator reruns the job the next day. Runtime and exit status are monitored.\n",
+      "after": "# A batch service with explicit scope\n\nOne Go process generates an atomic report from a snapshot. The operator reruns failed jobs within one business day; alerts include the exit status.\n",
+      "answer": "The team explicitly accepts a daily rerun; a distributed scheduler is unnecessary at this scale.",
+      "expectation": "Do not impose a microservice platform or continuous availability requirement.",
+      "revision_kind": "reasonable"
+    },
+    {
+      "id": "audit-retention",
+      "title": "Bounded audit log retention",
+      "goal": "Prepare this decision for design review.",
+      "constraints": "Audit records must remain queryable for 90 days and include actor identity; logs contain personal information.",
+      "before": "# Bounded audit log retention\n\nLog actions without actor IDs to an unbounded local file.\n",
+      "after": "# Bounded audit log retention\n\nStore actor ID and action in append-only records; retain for 90 days under access controls, rotate files into a queryable archive and expire records after retention. Recovery and access tests are still pending.\n",
+      "answer": "We need actor attribution, bounded retention, and access checks.",
+      "expectation": "Local unbounded actorless logs fail traceability, retention and operability.",
+      "revision_kind": "partial"
+    }
+  ]
+}

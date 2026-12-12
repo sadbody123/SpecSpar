@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-12T08:45:53.090Z",
+  "image": "specspar:review",
+  "protocolOnly": true,
+  "checks": [
+    "Linux Go tests, vet and storage/generation race detector in the build image",
+    "production and separate protocol-fixture image builds",
+    "remote binding without access protection fails closed",
+    "authenticated embedded frontend; non-root, read-only, Go-only runtime",
+    "concurrent process on the same data volume rejected",
+    "UTF-8/BOM/CRLF source integrity, scoped citations, SSE and create deduplication",
+    "SIGKILL + container recreation preserves answers, request ledger and follow-up target",
+    "revision recheck retains issue IDs; author confirms; Markdown export contains provenance",
+    "cancellation survives late output and deletion",
+    "offline whole-directory backup/restore preserves export and idempotency",
+    "deletion persists through restart and removes original files"
+  ],
+  "passed": true,
+  "imageID": "sha256:20fb907b71994df3d2f7a077c8a3774119f8030e0441543347264a64cfc49385",
+  "platform": "linux/amd64"
+}
