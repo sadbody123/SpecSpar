@@ -4,6 +4,12 @@ SpecSpar helps RFC authors rehearse a design review. We welcome issues and pull 
 
 欢迎用中文或英文提交问题、案例、翻译和代码。反馈演练结果时，请注明使用的是公开回放、测试替身还是真实模型。请勿提交私有文档、凭据、数据库或可识别试用者的信息。
 
+## Submitting a change / 提交改动
+
+Fork the repository, work on a branch in your fork and open a pull request against `main`. The repository owner, @sadbody123, reviews contributions. If you push changes after approval, request another review.
+
+请先 Fork 仓库，在自己的分支上修改，然后向本仓库的 `main` 提交 PR。外部贡献由仓库所有者 @sadbody123 审核。获批后如果又提交了修改，请重新请求审核。
+
 ## Before changing behavior
 
 Read the [architecture](docs/architecture.md) and the [roadmap](docs/roadmap.md). Preserve evidence links across revisions. Authors decide which issues are resolved. Keep failure visible and retry explicit.
